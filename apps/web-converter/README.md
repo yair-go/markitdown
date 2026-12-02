@@ -4,6 +4,10 @@ Local web app for converting files (PDF, Word, PowerPoint, Excel, HTML, EPUB, ..
 Markdown with [MarkItDown](../../packages/markitdown). Drag & drop, edit the Markdown,
 preview, download `.md` / ZIP / PDF, or save straight into a folder (Chrome/Edge).
 
+Uploaded `.md` files are opened as-is (not converted) and can be edited and saved back
+into the same file with **שמור** or Ctrl+S. Saving in place needs Chrome or Edge; other
+browsers can still download the edited file.
+
 This app is **not** part of upstream MarkItDown — it lives only in this fork.
 
 ## Run with uv

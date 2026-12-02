@@ -146,11 +146,28 @@ function setTheme(choice) {
 themeButtons.forEach(b => b.onclick = () => setTheme(b.dataset.themeChoice));
 setTheme(document.documentElement.dataset.theme || "auto");
 
-drop.onclick = () => fileInput.click();
-fileInput.onchange = () => { upload(fileInput.files); fileInput.value = ""; };
+// Files come in as {file, handle}. The handle (File System Access API, Chrome / Edge) lets
+// an uploaded .md file be saved back in place; it is null when the browser can't give one.
+drop.onclick = async () => {
+  if (!("showOpenFilePicker" in window)) return fileInput.click();
+  let handles;
+  try { handles = await window.showOpenFilePicker({id: "md-in", multiple: true}); }
+  catch (e) { if (e.name !== "AbortError") status.textContent = "שגיאה: " + e.message; return; }
+  upload(await Promise.all(handles.map(async handle => ({file: await handle.getFile(), handle}))));
+};
+fileInput.onchange = () => { upload([...fileInput.files].map(file => ({file, handle: null}))); fileInput.value = ""; };
 ["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", ev => upload(ev.dataTransfer.files));
+drop.addEventListener("drop", ev => {
+  // DataTransfer items are only readable during the event, so start every handle request now.
+  const items = [...ev.dataTransfer.items].filter(i => i.kind === "file");
+  const files = items.map(i => i.getAsFile());
+  const handles = items.map(i => i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : null);
+  Promise.all(handles).then(hs => upload(files.map((file, i) => ({file, handle: hs[i]?.kind === "file" ? hs[i] : null}))
+    .filter(e => e.file)));
+});
+
+const isMd = name => /\.(md|markdown)$/i.test(name);
 
 $("#urlForm").onsubmit = async ev => {
   ev.preventDefault();
@@ -162,24 +179,38 @@ $("#urlForm").onsubmit = async ev => {
   $("#url").value = "";
 };
 
-async function upload(files) {
-  if (!files || !files.length) return;
+// .md files are read as-is in the browser (so saving writes back exactly what you edited);
+// everything else goes through MarkItDown on the server.
+async function upload(entries) {
+  if (!entries.length) return;
+  const local = await Promise.all(entries.filter(e => isMd(e.file.name)).map(async ({file, handle}) => {
+    try {
+      return {source: file.name, name: file.name.replace(/\.markdown$/i, ".md"), markdown: await file.text(),
+              local: true, handle, lastModified: handle ? file.lastModified : null};
+    } catch (e) { return {source: file.name, error: `${e.name}: ${e.message}`}; }
+  }));
+  const remote = entries.filter(e => !isMd(e.file.name));
+  if (!remote.length) return run(null, "", local);
   const fd = new FormData();
-  for (const f of files) fd.append("files", f);
-  await run(() => fetch("/api/convert", {method: "POST", body: fd}), `ממיר ${files.length} קבצים…`);
+  for (const e of remote) fd.append("files", e.file);
+  await run(() => fetch("/api/convert", {method: "POST", body: fd}), `ממיר ${remote.length} קבצים…`, local);
 }
 
-async function run(req, msg) {
+async function run(req, msg, local = []) {
   status.textContent = msg;
   try {
-    const res = await req();
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
-    data.results.forEach(r => { results.push(r); render(r); });
-    const ok = data.results.filter(r => !r.error).length;
-    status.textContent = `הומרו ${ok} מתוך ${data.results.length}`;
+    let list = local;
+    if (req) {
+      const res = await req();
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      list = local.concat(data.results);
+    }
+    list.forEach(r => { results.push(r); render(r); });
+    const ok = list.filter(r => !r.error).length;
+    status.textContent = `נטענו ${ok} מתוך ${list.length}`;
     if (dirHandle && $("#autoSave").checked && ok) {
-      const n = await saveToFolder(data.results.filter(r => !r.error));
+      const n = await saveToFolder(list.filter(r => !r.error));
       status.textContent += ` · נשמרו ${n} לתיקייה ${dirHandle.name}`;
     }
   } catch (e) {
@@ -200,7 +231,7 @@ function render(r) {
   const header = document.createElement("header");
   const name = document.createElement("span");
   name.className = "name";
-  name.textContent = r.error ? r.source : `${r.source} ← ${r.name}`;
+  name.textContent = r.error || r.local ? r.source : `${r.source} ← ${r.name}`;
   header.append(name);
   card.append(header);
 
@@ -250,9 +281,10 @@ function render(r) {
     setMode("edit");
 
     const edited = document.createElement("span");
-    edited.className = "edited"; edited.textContent = "נערך"; edited.hidden = true;
+    edited.className = "edited"; edited.textContent = r.local ? "לא נשמר" : "נערך"; edited.hidden = true;
     const revert = btn("בטל שינויים", () => {
-      if (!confirm("לחזור לתוצאת ההמרה המקורית? השינויים שלך יימחקו.")) return;
+      if (!confirm(r.local ? "לחזור לגרסה השמורה של הקובץ? השינויים שלך יימחקו."
+                           : "לחזור לתוצאת ההמרה המקורית? השינויים שלך יימחקו.")) return;
       raw.value = r.markdown = r.original; setEdited(false); if (!view.hidden) renderView();
     });
     revert.hidden = true;
@@ -283,7 +315,28 @@ function render(r) {
       } catch (e) { status.textContent = "שגיאה ביצירת PDF: " + e.message; }
       finally { pdf.disabled = false; pdf.textContent = "הורד PDF"; }
     });
-    header.append(tabs, edited, revert, copy, dl, pdf, save, r.badge);
+    // .md uploads: save the edits back into the uploaded file (or "save as" when there's no handle).
+    const saveSupported = r.local && (r.handle || "showSaveFilePicker" in window);
+    const saveOrig = btn(r.handle ? "שמור" : "שמור בשם…", async () => {
+      saveOrig.disabled = true;
+      try {
+        if (!(await saveOriginal(r))) return;
+        r.original = r.markdown; setEdited(false);
+        saveOrig.textContent = "שמור";
+        status.textContent = `נשמר: ${r.handle.name}`;
+      } catch (e) { status.textContent = "שגיאה בשמירה: " + e.message; }
+      finally { saveOrig.disabled = false; }
+    });
+    saveOrig.className = "primary";
+    saveOrig.title = "שמור את השינויים בקובץ שהועלה (Ctrl+S)";
+    saveOrig.hidden = !saveSupported;
+    raw.addEventListener("keydown", ev => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") {
+        ev.preventDefault();
+        (saveSupported ? saveOrig : folderSupported ? save : dl).click();
+      }
+    });
+    header.append(tabs, edited, revert, saveOrig, copy, dl, pdf, save, r.badge);
     card.append(body);
   }
   $("#results").prepend(card);
@@ -361,6 +414,30 @@ async function saveToFolder(items) {
   return n;
 }
 
+// Writes r.markdown back to the uploaded file. Returns false if the user cancelled.
+async function saveOriginal(r) {
+  if (!r.handle) {
+    try {
+      r.handle = await window.showSaveFilePicker({id: "md-in", suggestedName: r.source,
+        types: [{description: "Markdown", accept: {"text/markdown": [".md", ".markdown"]}}]});
+    } catch (e) { if (e.name === "AbortError") return false; throw e; }
+    r.lastModified = null;  // a file the user just chose: nothing to compare against
+  }
+  const opts = {mode: "readwrite"};
+  if ((await r.handle.queryPermission(opts)) !== "granted"
+      && (await r.handle.requestPermission(opts)) !== "granted") throw new Error("אין הרשאת כתיבה לקובץ");
+  if (r.lastModified != null && (await r.handle.getFile()).lastModified !== r.lastModified
+      && !confirm(`הקובץ ${r.handle.name} השתנה בדיסק מאז שנפתח כאן. לדרוס אותו בגרסה הזו?`)) return false;
+  const w = await r.handle.createWritable();
+  await w.write(r.markdown);
+  await w.close();
+  r.lastModified = (await r.handle.getFile()).lastModified;
+  return true;
+}
+
+const hasUnsaved = () => results.some(r => r.local && !r.error && r.markdown !== r.original);
+window.addEventListener("beforeunload", ev => { if (hasUnsaved()) { ev.preventDefault(); ev.returnValue = ""; } });
+
 $("#saveAll").onclick = async () => {
   try {
     const n = await saveToFolder(results.filter(r => !r.error));
@@ -375,6 +452,7 @@ $("#zipAll").onclick = async () => {
 };
 
 $("#clear").onclick = () => {
+  if (hasUnsaved() && !confirm("יש קבצי md עם שינויים שלא נשמרו. לנקות בכל זאת?")) return;
   results.length = 0; $("#results").innerHTML = ""; status.textContent = ""; refreshButtons();
 };
 </script>
