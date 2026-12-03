@@ -8,6 +8,11 @@ Uploaded `.md` files are opened as-is (not converted) and can be edited and save
 into the same file with **שמור** or Ctrl+S. Saving in place needs Chrome or Edge; other
 browsers can still download the edited file.
 
+If such a file is changed by another program while it is open here, its card shows a
+notice with **טען מחדש** (reload from disk) and **התעלם** (ignore); a deleted or moved file
+is reported too. This also needs Chrome or Edge, and a file opened by clicking or dragging
+(not from the plain file dialog fallback).
+
 This app is **not** part of upstream MarkItDown — it lives only in this fork.
 
 ## Run with uv

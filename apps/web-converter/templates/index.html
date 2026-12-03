@@ -83,6 +83,11 @@ textarea.raw:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
 textarea.raw[hidden], .rendered[hidden] { display: none; }
 .rendered { padding: 4px 20px; height: 480px; overflow: auto; min-width: 0; }
 .edited { font-size: 12px; color: var(--accent); font-weight: 600; }
+.external { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 14px;
+  background: var(--accent-soft); border-bottom: 1px solid var(--border); font-size: 14px; }
+.external[hidden] { display: none; }
+.external span { flex: 1; min-width: 0; }
+.external button { padding: 4px 10px; font-size: 13px; }
 .rendered table { border-collapse: collapse; }
 .rendered th, .rendered td { border: 1px solid var(--border); padding: 4px 8px; }
 .rendered img { max-width: 100%; }
@@ -321,7 +326,7 @@ function render(r) {
       saveOrig.disabled = true;
       try {
         if (!(await saveOriginal(r))) return;
-        r.original = r.markdown; setEdited(false);
+        r.original = r.markdown; setEdited(false); r.showExternal(null); r.ignoredModified = r.pendingModified = null; r.missing = false;
         saveOrig.textContent = "שמור";
         status.textContent = `נשמר: ${r.handle.name}`;
       } catch (e) { status.textContent = "שגיאה בשמירה: " + e.message; }
@@ -337,7 +342,34 @@ function render(r) {
       }
     });
     header.append(tabs, edited, revert, saveOrig, copy, dl, pdf, save, r.badge);
-    card.append(body);
+
+    // Banner shown when the uploaded file changed (or vanished) on disk; see checkExternalChanges().
+    const ext = document.createElement("div");
+    ext.className = "external"; ext.hidden = true;
+    const extMsg = document.createElement("span");
+    const extReload = btn("טען מחדש", async () => {
+      if (r.markdown !== r.original
+          && !confirm("לטעון את הגרסה מהדיסק? השינויים שלא שמרת כאן יימחקו.")) return;
+      try {
+        const file = await r.handle.getFile();
+        r.original = r.markdown = raw.value = await file.text();
+        r.lastModified = file.lastModified; r.ignoredModified = r.pendingModified = null;
+        setEdited(false); if (!view.hidden) renderView();
+        r.showExternal(null);
+        status.textContent = `נטען מחדש: ${r.handle.name}`;
+      } catch (e) { status.textContent = "שגיאה בטעינה מחדש: " + e.message; }
+    });
+    const extIgnore = btn("התעלם", () => { r.ignoredModified = r.pendingModified; r.showExternal(null); });
+    ext.append(extMsg, extReload, extIgnore);
+    // state: "changed" | "missing" | null (hide).
+    r.showExternal = state => {
+      ext.hidden = !state;
+      extReload.hidden = extIgnore.hidden = state !== "changed";
+      extMsg.textContent = state === "missing" ? "הקובץ נמחק או הועבר מהמקום שלו בדיסק."
+        : r.markdown !== r.original ? "הקובץ השתנה מחוץ לאפליקציה. טעינה מחדש תמחק את השינויים שלא נשמרו כאן."
+        : "הקובץ השתנה מחוץ לאפליקציה.";
+    };
+    card.append(ext, body);
   }
   $("#results").prepend(card);
 }
@@ -428,12 +460,43 @@ async function saveOriginal(r) {
       && (await r.handle.requestPermission(opts)) !== "granted") throw new Error("אין הרשאת כתיבה לקובץ");
   if (r.lastModified != null && (await r.handle.getFile()).lastModified !== r.lastModified
       && !confirm(`הקובץ ${r.handle.name} השתנה בדיסק מאז שנפתח כאן. לדרוס אותו בגרסה הזו?`)) return false;
-  const w = await r.handle.createWritable();
-  await w.write(r.markdown);
-  await w.close();
-  r.lastModified = (await r.handle.getFile()).lastModified;
+  r.saving = true;  // keep checkExternalChanges() from mistaking our own write for an outside one
+  try {
+    const w = await r.handle.createWritable();
+    await w.write(r.markdown);
+    await w.close();
+    r.lastModified = (await r.handle.getFile()).lastModified;
+  } finally { r.saving = false; }
   return true;
 }
+
+// Watch uploaded .md files for changes made by other programs (an editor, git, sync...).
+// Polls each file's lastModified while the tab is visible, and right away when you come back to it.
+let checking = false;
+async function checkExternalChanges() {
+  if (checking || document.hidden) return;
+  checking = true;
+  try {
+    for (const r of results) {
+      if (!r.handle || r.lastModified == null || r.saving || r.missing || !r.showExternal) continue;
+      let file;
+      try { file = await r.handle.getFile(); }
+      catch (e) {
+        if (e.name === "NotFoundError") { r.missing = true; r.showExternal("missing"); }
+        continue;  // e.g. lost read permission: try again next time
+      }
+      if (r.saving || file.lastModified === r.lastModified || file.lastModified === r.ignoredModified) continue;
+      if (file.lastModified === r.pendingModified) { r.showExternal("changed"); continue; }  // already shown; refresh text
+      // Touched but not changed (same text as what we last read or saved): just note the new time.
+      if (await file.text() === r.original) { r.lastModified = file.lastModified; r.showExternal(null); continue; }
+      r.pendingModified = file.lastModified;
+      r.showExternal("changed");
+    }
+  } finally { checking = false; }
+}
+document.addEventListener("visibilitychange", checkExternalChanges);
+window.addEventListener("focus", checkExternalChanges);
+setInterval(checkExternalChanges, 2000);
 
 const hasUnsaved = () => results.some(r => r.local && !r.error && r.markdown !== r.original);
 window.addEventListener("beforeunload", ev => { if (hasUnsaved()) { ev.preventDefault(); ev.returnValue = ""; } });
