@@ -7,6 +7,7 @@
 !apps/web-converter/uv.lock
 !apps/web-converter/app.py
 !apps/web-converter/templates/
+!apps/web-converter/static/
 **/__pycache__
 **/.venv
 packages/markitdown/tests/

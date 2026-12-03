@@ -15,6 +15,9 @@ is reported too. This also needs Chrome or Edge, and a file opened by clicking o
 
 This app is **not** part of upstream MarkItDown — it lives only in this fork.
 
+Files: `app.py` (Flask server: conversion, ZIP, PDF), `templates/index.html` (page markup),
+`static/style.css` (page styles), `static/app.js` (all browser-side behavior).
+
 ## Run with uv
 
 From this folder (`apps/web-converter`):

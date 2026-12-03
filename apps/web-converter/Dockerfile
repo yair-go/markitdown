@@ -42,6 +42,7 @@ RUN .venv/bin/playwright install --with-deps --only-shell chromium \
 
 COPY apps/web-converter/app.py ./
 COPY apps/web-converter/templates templates
+COPY apps/web-converter/static static
 
 RUN useradd --create-home --uid 1000 app
 USER app
