@@ -116,6 +116,7 @@ function render(r) {
     const view = document.createElement("div");
     view.className = "rendered"; view.dir = "auto";
     body.append(raw, view);
+    const toolbar = mdToolbar(raw);  // static/toolbar.js
 
     const renderView = () => {
       view.innerHTML = DOMPurify.sanitize(marked.parse(r.markdown));
@@ -138,7 +139,7 @@ function render(r) {
     const modes = {edit: "עריכה", view: "תצוגה", split: "מפוצל"};
     const tabBtns = {};
     const setMode = m => {
-      raw.hidden = m === "view";
+      raw.hidden = toolbar.el.hidden = m === "view";
       view.hidden = m === "edit";
       body.classList.toggle("split", m === "split");
       if (!view.hidden) renderView();
@@ -198,6 +199,7 @@ function render(r) {
     saveOrig.title = "שמור את השינויים בקובץ שהועלה (Ctrl+S)";
     saveOrig.hidden = !saveSupported;
     raw.addEventListener("keydown", ev => {
+      if (toolbar.handleKey(ev)) return;
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") {
         ev.preventDefault();
         (saveSupported ? saveOrig : folderSupported ? save : dl).click();
@@ -231,7 +233,7 @@ function render(r) {
         : r.markdown !== r.original ? "הקובץ השתנה מחוץ לאפליקציה. טעינה מחדש תמחק את השינויים שלא נשמרו כאן."
         : "הקובץ השתנה מחוץ לאפליקציה.";
     };
-    card.append(ext, body);
+    card.append(ext, toolbar.el, body);
   }
   $("#results").prepend(card);
 }
