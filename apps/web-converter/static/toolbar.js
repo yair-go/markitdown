@@ -47,8 +47,19 @@ function mdRun(v, i, ch, dir) {
 }
 
 // Wrap the selection in `m` (e.g. "**"), or unwrap it if it is already wrapped.
+// The selection without spaces at its edges. Double-clicking a word on Windows also selects the
+// space after it; wrapping that ("**word **") would glue the marker to the next word and break
+// the formatting, since Markdown doesn't allow a space just inside the closing marker.
+function mdTrimmedSelection(ta) {
+  const v = ta.value;
+  let s = ta.selectionStart, e = ta.selectionEnd;
+  while (s < e && /\s/.test(v[s])) s++;
+  while (e > s && /\s/.test(v[e - 1])) e--;
+  return {v, s, e, sel: v.slice(s, e)};
+}
+
 function mdWrap(ta, m, placeholder) {
-  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, sel = v.slice(s, e);
+  const {v, s, e, sel} = mdTrimmedSelection(ta);
   // "*" (italic) must not be confused with half of "**" (bold): count the run of marker chars.
   const before = mdRun(v, s, m[0], -1), after = mdRun(v, e, m[0], 1);
   const wrapped = m === "*" ? before % 2 === 1 && after % 2 === 1 : before >= m.length && after >= m.length;
@@ -142,7 +153,7 @@ function mdBlock(ta, text, selOffset, selLength) {
 
 // [text](url) or ![alt](url), asking for the URL.
 function mdLink(ta, image) {
-  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, sel = v.slice(s, e);
+  const {s, e, sel} = mdTrimmedSelection(ta);
   const isUrl = /^(https?:\/\/|www\.)\S+$/.test(sel);
   const url = prompt(image ? "כתובת התמונה:" : "כתובת הקישור:", isUrl ? sel : "https://");
   ta.focus();
