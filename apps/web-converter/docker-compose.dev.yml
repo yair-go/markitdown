@@ -1,0 +1,23 @@
+# Dev mode: the app runs from this folder's files, so edits show without rebuilding.
+#   - static/ (JS, CSS) and templates/ (HTML): refresh the page.
+#   - app.py: the server restarts by itself within a second or two.
+# Rebuild (--build) only after changing pyproject.toml / uv.lock, the Dockerfile,
+# or packages/markitdown.
+#
+# From this folder:
+#   docker compose -f docker-compose.dev.yml up --build
+# Then open http://127.0.0.1:5050 (the regular container can keep running on 5000).
+name: web-converter-dev
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web-converter/Dockerfile
+    environment:
+      DEBUG: "1"
+    ports:
+      - "127.0.0.1:5050:5000"  # this computer only
+    volumes:
+      - ./app.py:/src/apps/web-converter/app.py:ro
+      - ./templates:/src/apps/web-converter/templates:ro
+      - ./static:/src/apps/web-converter/static:ro

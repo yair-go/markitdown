@@ -159,8 +159,16 @@ def make_pdf():
 if __name__ == "__main__":
     # Localhost only by default: the app reads arbitrary files/URLs you give it.
     # The Docker image sets HOST=0.0.0.0 (needed inside a container).
+    # DEBUG=1 (dev mode, see docker-compose.dev.yml): restart on .py changes and re-read
+    # templates on every request. The interactive debugger stays off: it runs code from
+    # the browser, and inside a container the server listens on all interfaces.
+    dev = os.environ.get("DEBUG") == "1"
+    app.config["TEMPLATES_AUTO_RELOAD"] = dev
     app.run(
         host=os.environ.get("HOST", "127.0.0.1"),
         port=int(os.environ.get("PORT", 5000)),
         debug=False,
+        use_reloader=dev,
+        # Polls file times: change events don't reach a container from a Windows folder.
+        reloader_type="stat",
     )

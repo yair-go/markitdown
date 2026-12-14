@@ -43,6 +43,23 @@ docker run --rm -p 127.0.0.1:5000:5000 web-converter
 
 Then open http://127.0.0.1:5000.
 
+The image holds a copy of the code: after changing it, build again and replace the
+container. While developing, use dev mode instead.
+
+## Dev mode (changes show without rebuilding)
+
+From this folder:
+
+```powershell
+docker compose -f docker-compose.dev.yml up --build
+```
+
+Open http://127.0.0.1:5050. The container runs this folder's `app.py`, `templates/` and
+`static/`: after editing JS, CSS or HTML, refresh the page; after editing `app.py`, the
+server restarts by itself. Rebuild (`--build`) only after changing dependencies, the
+Dockerfile or `packages/markitdown`. Without Docker, `$env:DEBUG = "1"; uv run app.py`
+does the same.
+
 Notes:
 - Keep the `127.0.0.1:` in `-p`: the app converts any file or URL it is given and
   should not be reachable from other computers.
