@@ -64,7 +64,16 @@ button:disabled { opacity: .5; cursor: default; }
 textarea.raw { display: block; width: 100%; height: 480px; min-height: 160px; margin: 0; padding: 14px; border: 0;
   resize: vertical; background: var(--code); color: var(--text); font: 13px/1.5 Consolas, monospace; }
 textarea.raw:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
-textarea.raw[hidden], .rendered[hidden] { display: none; }
+textarea.raw[hidden], .rendered[hidden], .editor[hidden] { display: none; }
+.editor { display: flex; position: relative; min-width: 0; background: var(--code); }
+.editor textarea.raw { flex: 1; min-width: 0; width: auto; }
+.gutter { flex: none; position: relative; overflow: hidden; text-align: end;
+  color: var(--muted); opacity: .7; border-inline-end: 1px solid var(--border); user-select: none; }
+/* Absolute, so the numbers never make the gutter (and the editor) taller than the textarea. */
+.gutter > div { position: absolute; top: 0; inset-inline: 8px 10px; }
+.gutter .current { color: var(--text); opacity: 1; font-weight: 600; }
+.gutter-mirror { position: absolute; top: 0; visibility: hidden; pointer-events: none;
+  white-space: pre-wrap; overflow-wrap: break-word; }
 .rendered { padding: 4px 20px; height: 480px; overflow: auto; min-width: 0; }
 .edited { font-size: 12px; color: var(--accent); font-weight: 600; }
 .external { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 14px;

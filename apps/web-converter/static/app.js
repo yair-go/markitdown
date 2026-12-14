@@ -115,7 +115,8 @@ function render(r) {
     raw.setAttribute("aria-label", "עריכת Markdown");
     const view = document.createElement("div");
     view.className = "rendered"; view.dir = "auto";
-    body.append(raw, view);
+    const editor = lineNumbers(raw);  // static/gutter.js
+    body.append(editor.el, view);
     const toolbar = mdToolbar(raw);  // static/toolbar.js
 
     const renderView = () => {
@@ -139,7 +140,7 @@ function render(r) {
     const modes = {edit: "עריכה", view: "תצוגה", split: "מפוצל"};
     const tabBtns = {};
     const setMode = m => {
-      raw.hidden = toolbar.el.hidden = m === "view";
+      editor.el.hidden = toolbar.el.hidden = m === "view";
       view.hidden = m === "edit";
       body.classList.toggle("split", m === "split");
       if (!view.hidden) renderView();
@@ -153,7 +154,7 @@ function render(r) {
     const revert = btn("בטל שינויים", () => {
       if (!confirm(r.local ? "לחזור לגרסה השמורה של הקובץ? השינויים שלך יימחקו."
                            : "לחזור לתוצאת ההמרה המקורית? השינויים שלך יימחקו.")) return;
-      raw.value = r.markdown = r.original; setEdited(false); if (!view.hidden) renderView();
+      raw.value = r.markdown = r.original; editor.update(); setEdited(false); if (!view.hidden) renderView();
     });
     revert.hidden = true;
     function setEdited(on) { edited.hidden = revert.hidden = !on; }
@@ -217,6 +218,7 @@ function render(r) {
       try {
         const file = await r.handle.getFile();
         r.original = r.markdown = raw.value = await file.text();
+        editor.update();
         r.lastModified = file.lastModified; r.ignoredModified = r.pendingModified = null;
         setEdited(false); if (!view.hidden) renderView();
         r.showExternal(null);
