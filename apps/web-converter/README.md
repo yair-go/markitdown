@@ -40,6 +40,12 @@ From this folder:
 docker compose up -d --build
 ```
 
+Or from the repository root (Compose doesn't look for the file in subfolders):
+
+```powershell
+docker compose -f apps/web-converter/docker-compose.yml up -d --build
+```
+
 Then open http://127.0.0.1:5000. `docker-compose.yml` builds the image (from the repository
 root, because it includes `packages/markitdown`), names the container `web-converter`, and
 starts it again whenever Docker starts. Stop it with `docker compose down`.
@@ -56,6 +62,8 @@ From this folder:
 ```powershell
 docker compose -f docker-compose.dev.yml up --build
 ```
+
+From the repository root: `docker compose -f apps/web-converter/docker-compose.dev.yml up --build`.
 
 Open http://127.0.0.1:5050. The container runs this folder's `app.py`, `templates/` and
 `static/`: after editing JS, CSS or HTML, refresh the page; after editing `app.py`, the
