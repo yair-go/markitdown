@@ -2223,6 +2223,7 @@ dependencies = [
     { name = "flask" },
     { name = "markitdown", extra = ["all"] },
     { name = "playwright" },
+    { name = "requests" },
 ]
 
 [package.metadata]
@@ -2230,6 +2231,7 @@ requires-dist = [
     { name = "flask" },
     { name = "markitdown", extras = ["all"], editable = "../../packages/markitdown" },
     { name = "playwright", specifier = ">=1.65.2" },
+    { name = "requests", specifier = ">=2.34.2" },
 ]
 
 [[package]]

@@ -11,15 +11,26 @@ import re
 import threading
 import zipfile
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
+import requests
 from flask import Flask, jsonify, render_template, request, send_file
 from markitdown import MarkItDown, StreamInfo
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024  # 200 MB per request
 
-md = MarkItDown(enable_plugins=False)
+# Some sites (Wikipedia among them) refuse the generic "python-requests/x.y"
+# User-Agent with 403 Forbidden, so the app names itself. Passing our own session
+# replaces MarkItDown's, so its Accept header is set here too.
+http = requests.Session()
+http.headers.update(
+    {
+        "User-Agent": "markitdown-web-converter/0.1 (local app; +https://github.com/microsoft/markitdown)",
+        "Accept": "text/markdown, text/html;q=0.9, text/plain;q=0.8, */*;q=0.1",
+    }
+)
+md = MarkItDown(enable_plugins=False, requests_session=http)
 
 
 def md_name(name: str) -> str:
@@ -73,7 +84,8 @@ def convert_url():
         result = md.convert_uri(url)
     except Exception as e:
         return jsonify(results=[{"source": url, "error": f"{type(e).__name__}: {e}"}])
-    name = md_name(Path(parsed.path).name or parsed.netloc.replace(".", "_"))
+    # unquote: "/wiki/%D7%99..." becomes a readable (e.g. Hebrew) file name.
+    name = md_name(unquote(Path(parsed.path).name) or parsed.netloc.replace(".", "_"))
     return jsonify(
         results=[
             {
