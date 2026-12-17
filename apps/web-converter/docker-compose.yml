@@ -1,0 +1,15 @@
+# Stable site: the code is copied into the image, so after a change rebuild it.
+# From this folder:
+#   docker compose up -d --build
+# Then open http://127.0.0.1:5000. For development use docker-compose.dev.yml (port 5050).
+name: web-converter
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web-converter/Dockerfile
+    image: web-converter
+    container_name: web-converter
+    restart: unless-stopped  # comes back whenever Docker starts
+    ports:
+      - "127.0.0.1:5000:5000"  # this computer only
