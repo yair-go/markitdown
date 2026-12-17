@@ -35,6 +35,7 @@ drop.addEventListener("drop", ev => {
 });
 
 const isMd = name => /\.(md|markdown)$/i.test(name);
+const isMedia = name => /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|wma|webm|mp4|m4v|mkv|mov|avi|wmv|3gp)$/i.test(name);
 
 $("#urlForm").onsubmit = async ev => {
   ev.preventDefault();
@@ -66,6 +67,9 @@ $("#text").addEventListener("keydown", ev => {
 // .md files are read as-is in the browser (so saving writes back exactly what you edited);
 // everything else goes through MarkItDown on the server.
 async function upload(entries) {
+  // Audio and video go to Hebrew transcription (static/transcribe.js) instead of MarkItDown.
+  const media = entries.filter(e => isMedia(e.file.name));
+  if (media.length) { transcribeFiles(media.map(e => e.file)); entries = entries.filter(e => !media.includes(e)); }
   if (!entries.length) return;
   const local = await Promise.all(entries.filter(e => isMd(e.file.name)).map(async ({file, handle}) => {
     try {

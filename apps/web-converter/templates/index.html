@@ -36,6 +36,30 @@
     <input type="file" id="file" multiple hidden>
   </div>
 
+  <section class="transcribe" id="trBox">
+    <div class="row">
+      <strong>תמלול אודיו / וידאו לעברית</strong>
+      <label>מנוע:
+        <select id="trEngine">
+          <option value="cpu">מודל מקומי (CPU)</option>
+          <option value="gpu">מודל מקומי (GPU)</option>
+          <option value="google">Google החינמי</option>
+        </select>
+      </label>
+      <label id="trModelBox">מודל:
+        <select id="trModel">
+          <option value="turbo">טורבו (מהיר)</option>
+          <option value="full">מלא (מדויק יותר)</option>
+        </select>
+      </label>
+      <label id="trStampsBox"><input type="checkbox" id="trStamps"> חותמות זמן</label>
+      <button type="button" class="primary" id="trPick">בחר קובץ לתמלול</button>
+      <input type="file" id="trFile" accept="audio/*,video/*,.mkv,.opus" multiple hidden>
+    </div>
+    <p class="hint" id="trHint">קבצי אודיו ווידאו שגוררים למעלה עוברים לכאן.</p>
+    <div id="trJobs"></div>
+  </section>
+
   <form class="row" id="urlForm">
     <input type="url" id="url" placeholder="או הדבק כתובת אתר / YouTube / ויקיפדיה" dir="ltr">
     <button class="primary" type="submit">המר כתובת</button>
@@ -79,5 +103,6 @@
 <script src="{{ url_for('static', filename='toolbar.js') }}"></script>
 <script src="{{ url_for('static', filename='gutter.js') }}"></script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='transcribe.js') }}"></script>
 </body>
 </html>

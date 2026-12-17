@@ -1,0 +1,18 @@
+# GPU for the transcription service. Add it on top of either compose file, from this folder:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+#   docker compose -f docker-compose.dev.yml -f docker-compose.gpu.yml up --build
+# Needs an NVIDIA driver on the host (on Windows: Docker Desktop with the WSL 2 backend).
+# Without this file the transcriber runs on the CPU only, and the page disables "GPU".
+services:
+  transcriber:
+    build:
+      args:
+        EXTRA: gpu
+    image: web-converter-transcriber:gpu
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

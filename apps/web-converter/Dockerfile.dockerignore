@@ -6,6 +6,7 @@
 !apps/web-converter/pyproject.toml
 !apps/web-converter/uv.lock
 !apps/web-converter/app.py
+!apps/web-converter/transcription.py
 !apps/web-converter/templates/
 !apps/web-converter/static/
 **/__pycache__

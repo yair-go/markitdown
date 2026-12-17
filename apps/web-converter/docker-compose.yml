@@ -2,6 +2,7 @@
 # From this folder:
 #   docker compose up -d --build
 # Then open http://127.0.0.1:5000. For development use docker-compose.dev.yml (port 5050).
+# Transcription runs on the CPU; for a GPU add -f docker-compose.gpu.yml (see that file).
 name: web-converter
 services:
   web:
@@ -13,3 +14,23 @@ services:
     restart: unless-stopped  # comes back whenever Docker starts
     ports:
       - "127.0.0.1:5000:5000"  # this computer only
+    environment:
+      TRANSCRIBER_URL: http://transcriber:5100
+    depends_on:
+      - transcriber
+
+  # Hebrew transcription (transcriber/). No published port: only the web app reaches it.
+  transcriber:
+    build:
+      context: ../..
+      dockerfile: apps/web-converter/transcriber/Dockerfile
+    image: web-converter-transcriber
+    container_name: web-converter-transcriber
+    restart: unless-stopped
+    volumes:
+      - models:/models
+
+volumes:
+  # Downloaded Whisper models (~1.6 GB each), shared with dev mode so they download once.
+  models:
+    name: web-converter-models

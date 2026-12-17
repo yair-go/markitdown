@@ -15,9 +15,30 @@ services:
       dockerfile: apps/web-converter/Dockerfile
     environment:
       DEBUG: "1"
+      TRANSCRIBER_URL: http://transcriber:5100
+    depends_on:
+      - transcriber
     ports:
       - "127.0.0.1:5050:5000"  # this computer only
     volumes:
       - ./app.py:/src/apps/web-converter/app.py:ro
+      - ./transcription.py:/src/apps/web-converter/transcription.py:ro
       - ./templates:/src/apps/web-converter/templates:ro
       - ./static:/src/apps/web-converter/static:ro
+
+  # Hebrew transcription; its .py files are mounted too, and it restarts when they change.
+  transcriber:
+    build:
+      context: ../..
+      dockerfile: apps/web-converter/transcriber/Dockerfile
+    image: web-converter-transcriber
+    environment:
+      DEBUG: "1"
+    volumes:
+      - models:/models
+      - ./transcriber/server.py:/src/apps/web-converter/transcriber/server.py:ro
+      - ./transcriber/engines.py:/src/apps/web-converter/transcriber/engines.py:ro
+
+volumes:
+  models:
+    name: web-converter-models

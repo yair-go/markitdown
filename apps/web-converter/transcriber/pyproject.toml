@@ -1,0 +1,30 @@
+[project]
+name = "web-converter-transcriber"
+version = "0.1.0"
+description = "Hebrew transcription service for the web converter (ivrit-ai Whisper / free Google)"
+requires-python = ">=3.10"
+dependencies = [
+    "flask",
+    "faster-whisper>=1.1",
+    # The free Google engine goes through MarkItDown's own AudioConverter.
+    "markitdown[audio-transcription]",
+]
+
+# Pick one: `uv sync --extra cpu` or `uv sync --extra gpu`.
+# faster-whisper runs on CTranslate2, not torch, so torch is not installed at all.
+# The GPU build of CTranslate2 needs the CUDA 12 cuBLAS and cuDNN 9 libraries; these
+# wheels bring them (the NVIDIA driver itself comes from the host).
+[project.optional-dependencies]
+cpu = []
+gpu = [
+    "nvidia-cublas-cu12",
+    "nvidia-cudnn-cu12>=9,<10",
+    "nvidia-ml-py",  # reads the GPU's memory, to tell whether the full model fits
+]
+
+[tool.uv]
+package = false
+conflicts = [[{ extra = "cpu" }, { extra = "gpu" }]]
+
+[tool.uv.sources]
+markitdown = { path = "../../../packages/markitdown", editable = true }

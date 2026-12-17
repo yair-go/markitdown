@@ -40,7 +40,7 @@ RUN uv sync --locked --no-dev
 RUN .venv/bin/playwright install --with-deps --only-shell chromium \
     && rm -rf /var/lib/apt/lists/*
 
-COPY apps/web-converter/app.py ./
+COPY apps/web-converter/app.py apps/web-converter/transcription.py ./
 COPY apps/web-converter/templates templates
 COPY apps/web-converter/static static
 

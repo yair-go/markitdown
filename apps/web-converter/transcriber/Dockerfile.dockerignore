@@ -1,0 +1,12 @@
+# Used instead of the root .dockerignore when building with
+#   docker build -f apps/web-converter/transcriber/Dockerfile .
+# Send only what the image needs.
+*
+!packages/markitdown/
+!apps/web-converter/transcriber/pyproject.toml
+!apps/web-converter/transcriber/uv.lock
+!apps/web-converter/transcriber/server.py
+!apps/web-converter/transcriber/engines.py
+**/__pycache__
+**/.venv
+packages/markitdown/tests/

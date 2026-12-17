@@ -17,8 +17,11 @@ import requests
 from flask import Flask, jsonify, render_template, request, send_file
 from markitdown import MarkItDown, StreamInfo
 
+from transcription import bp as transcription_bp
+
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024  # 200 MB per request
+app.register_blueprint(transcription_bp)  # /api/transcribe: Hebrew transcription
 
 # Some sites (Wikipedia among them) refuse the generic "python-requests/x.y"
 # User-Agent with 403 Forbidden, so the app names itself. Passing our own session

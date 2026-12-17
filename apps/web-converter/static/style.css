@@ -102,3 +102,19 @@ textarea.raw[hidden], .rendered[hidden], .editor[hidden] { display: none; }
 .rendered th, .rendered td { border: 1px solid var(--border); padding: 4px 8px; }
 .rendered img { max-width: 100%; }
 .rendered pre, .rendered code { background: var(--code); }
+.transcribe { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 4px 14px 10px; margin: 16px 0; }
+.transcribe .row { align-items: center; margin: 8px 0; }
+.transcribe .row strong { margin-inline-end: auto; }
+.transcribe label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+.transcribe label[hidden] { display: none; }
+.transcribe select { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font: inherit; }
+.transcribe .hint { color: var(--muted); font-size: 13px; margin: 0; }
+.transcribe .hint.err-text { color: var(--err); }
+.tr-job { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center;
+  padding: 8px 0; border-top: 1px solid var(--border); margin-top: 8px; }
+.tr-job .name { font-weight: 600; overflow-wrap: anywhere; }
+.tr-job .state { color: var(--muted); font-size: 13px; grid-column: 1; }
+.tr-job progress { grid-column: 1; width: 100%; accent-color: var(--accent); }
+.tr-job button { grid-column: 2; grid-row: 1 / span 3; padding: 5px 10px; font-size: 13px; }
