@@ -65,7 +65,8 @@ Desktop with WSL 2). Check that the container sees the GPU:
 docker exec web-converter-transcriber .venv/bin/python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"
 ```
 
-It should print 1 or more; the page then enables **GPU**.
+It should print 1 or more; the page then enables **GPU**. Even a 2 GB card runs turbo (as int8):
+on a GeForce MX450 a 76-second clip took ~22 seconds once the model was loaded.
 
 ### Without Docker
 
