@@ -37,11 +37,14 @@ page. Engines:
 - **מודל מקומי (GPU)**: the same turbo model, or the more accurate
   [ivrit-ai/whisper-large-v3-ct2](https://huggingface.co/ivrit-ai/whisper-large-v3-ct2) (needs a
   card with 5 GB or more). Only when the transcriber runs with `docker-compose.gpu.yml`.
+  Decodes several speech pieces at once (faster-whisper's batched pipeline; batch 4 on a
+  card under 4 GB, 8 under 8 GB, else 16): a 12-minute lecture took ~2 minutes on a
+  GeForce MX450 instead of ~4.
 - **Google החינמי**: MarkItDown's own audio converter (free Google Web Speech API, `he-IL`).
   ffmpeg cuts the recording into 55-second pieces, since the free endpoint fails near a minute.
   The audio leaves the computer, and there are no timestamps.
 
-**חותמות זמן** puts `[m:ss]` before each segment. Long recordings run as background jobs with
+**חותמות זמן** (on by default) puts `[m:ss]` before each segment. Long recordings run as background jobs with
 progress and a cancel button; jobs run one at a time.
 
 The transcription runs in its own service, `transcriber/` (Flask, port 5100), started by

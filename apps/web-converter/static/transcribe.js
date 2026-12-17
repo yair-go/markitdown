@@ -13,7 +13,7 @@ try {
     const v = localStorage.getItem(key);
     if (v && el.querySelector(`option[value="${v}"]`)) el.value = v;
   }
-  trStamps.checked = localStorage.getItem("trStamps") === "1";
+  trStamps.checked = localStorage.getItem("trStamps") !== "0";  // on unless turned off
 } catch (e) {}
 function trSave() {
   try {

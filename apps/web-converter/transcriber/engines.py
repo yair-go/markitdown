@@ -20,6 +20,15 @@ MODELS = {
 FULL_MODEL_MIN_VRAM_MB = 5000
 SMALL_GPU_VRAM_MB = 4000  # below this, run the GPU model as int8 to fit in memory
 
+
+def gpu_batch_size(vram_mb: int | None) -> int:
+    """How many 30-second pieces the GPU decodes at once (more memory -> bigger batches)."""
+    if vram_mb is None:
+        return 8
+    if vram_mb < SMALL_GPU_VRAM_MB:
+        return 4
+    return 8 if vram_mb < 8000 else 16
+
 # The free Google Web Speech endpoint fails on clips close to a minute, so stay under it.
 GOOGLE_CHUNK_SECONDS = 55
 
@@ -134,16 +143,29 @@ def whisper_segments(
     set_stage("טוען מודל (בפעם הראשונה הוא יורד, זה לוקח כמה דקות)")
     try:
         whisper = _whisper_model(MODELS[model], device, compute_type)
-        segments, _info = whisper.transcribe(
-            read_wav(wav),
-            language="he",
-            beam_size=5,
-            vad_filter=True,
-            # Each 30-second window stands alone: avoids repetition loops on long recordings.
-            condition_on_previous_text=False,
-        )
+        options = dict(language="he", beam_size=5, vad_filter=True)
+        if device == "cuda":
+            # Batched: the speech pieces (cut at pauses by VAD) are decoded several at a time.
+            # On a 12-minute lecture this took 135 s instead of 242 s, with the same text.
+            # without_timestamps=False keeps short segments (~3 s) for the timestamps option.
+            from faster_whisper import BatchedInferencePipeline
+
+            segments, _info = BatchedInferencePipeline(whisper).transcribe(
+                read_wav(wav),
+                batch_size=gpu_batch_size(vram_mb),
+                without_timestamps=False,
+                **options,
+            )
+        else:
+            segments, _info = whisper.transcribe(
+                read_wav(wav),
+                # Each 30-second window stands alone: avoids repetition loops on long
+                # recordings. Turning it on also lost almost all punctuation in a test.
+                condition_on_previous_text=False,
+                **options,
+            )
         set_stage("מתמלל")
-        for s in segments:  # lazy: the audio is decoded segment by segment
+        for s in segments:  # lazy: decoded piece by piece (batch by batch on the GPU)
             if cancelled():
                 raise Cancelled
             text = s.text.strip()
