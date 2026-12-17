@@ -41,6 +41,23 @@
     <button class="primary" type="submit">המר כתובת</button>
   </form>
 
+  <form class="paste" id="textForm">
+    <textarea id="text" rows="6" placeholder="או הדבק כאן טקסט, HTML, CSV או JSON (Ctrl+Enter להמרה)"></textarea>
+    <div class="row">
+      <label>סוג:
+        <select id="textType">
+          <option value="auto">זיהוי אוטומטי</option>
+          <option value="html">HTML</option>
+          <option value="text">טקסט רגיל</option>
+          <option value="markdown">Markdown (כמו שהוא)</option>
+          <option value="csv">CSV</option>
+          <option value="json">JSON</option>
+        </select>
+      </label>
+      <button class="primary" type="submit">המר טקסט</button>
+    </div>
+  </form>
+
   <div class="folder" id="folderBox">
     <button type="button" id="pickFolder">בחר תיקייה לשמירה</button>
     <span class="hint" id="folderName">לא נבחרה תיקייה</span>

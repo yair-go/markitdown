@@ -46,6 +46,23 @@ $("#urlForm").onsubmit = async ev => {
   $("#url").value = "";
 };
 
+// Pasted text: Markdown is opened as-is in the browser; anything else goes to MarkItDown.
+$("#textForm").onsubmit = async ev => {
+  ev.preventDefault();
+  const text = $("#text").value, type = $("#textType").value;
+  if (!text.trim()) return;
+  if (type === "markdown") await run(null, "", [{source: "טקסט מודבק (Markdown)", name: "pasted.md", markdown: text}]);
+  else await run(() => fetch("/api/convert-text", {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text, type})
+  }), "ממיר טקסט…");
+  // Keep the text when it failed, so it can be fixed and sent again.
+  const last = results[results.length - 1];
+  if (!status.textContent.startsWith("שגיאה") && last && !last.error) $("#text").value = "";
+};
+$("#text").addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); $("#textForm").requestSubmit(); }
+});
+
 // .md files are read as-is in the browser (so saving writes back exactly what you edited);
 // everything else goes through MarkItDown on the server.
 async function upload(entries) {

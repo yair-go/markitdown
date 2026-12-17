@@ -5,7 +5,9 @@ Run:  uv run app.py   then open http://127.0.0.1:5000
 
 import html
 import io
+import json
 import os
+import re
 import threading
 import zipfile
 from pathlib import Path
@@ -77,6 +79,55 @@ def convert_url():
             {
                 "source": url,
                 "name": name,
+                "title": result.title,
+                "markdown": result.markdown,
+            }
+        ]
+    )
+
+
+# Pasted text: the type picked in the page, or "auto" to guess from the content.
+TEXT_TYPES = {"html": ".html", "text": ".txt", "csv": ".csv", "json": ".json"}
+_HTML_HINT = re.compile(r"<(!doctype|html|body|div|p|table|h[1-6]|ul|ol|li|span|a|br|img|b|i|strong|em)\b", re.I)
+
+
+def guess_text_type(text: str) -> str:
+    if _HTML_HINT.search(text):
+        return "html"
+    if text.lstrip()[:1] in "{[":
+        try:
+            json.loads(text)
+            return "json"
+        except ValueError:
+            pass
+    return "text"
+
+
+@app.post("/api/convert-text")
+def convert_text():
+    payload = request.get_json(silent=True) or {}
+    text = payload.get("text") or ""
+    if not text.strip():
+        return jsonify(error="תיבת הטקסט ריקה"), 400
+    kind = payload.get("type") or "auto"
+    if kind == "auto":
+        kind = guess_text_type(text)
+    ext = TEXT_TYPES.get(kind)
+    if not ext:
+        return jsonify(error="סוג טקסט לא מוכר"), 400
+    source = f"טקסט מודבק ({kind.upper() if kind != 'text' else 'טקסט'})"
+    try:
+        result = md.convert_stream(
+            io.BytesIO(text.encode("utf-8")),
+            stream_info=StreamInfo(filename=f"pasted{ext}", extension=ext, charset="utf-8"),
+        )
+    except Exception as e:
+        return jsonify(results=[{"source": source, "error": f"{type(e).__name__}: {e}"}])
+    return jsonify(
+        results=[
+            {
+                "source": source,
+                "name": md_name(result.title or "pasted"),
                 "title": result.title,
                 "markdown": result.markdown,
             }
