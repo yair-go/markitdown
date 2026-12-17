@@ -58,6 +58,7 @@ Add `docker-compose.gpu.yml` to either compose command:
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+docker image prune -f
 ```
 
 It builds the transcriber with the uv extra `gpu` (CUDA 12 cuBLAS and cuDNN 9 for CTranslate2;
@@ -91,12 +92,14 @@ From this folder:
 
 ```powershell
 docker compose up -d --build
+docker image prune -f
 ```
 
 Or from the repository root (Compose doesn't look for the file in subfolders):
 
 ```powershell
 docker compose -f apps/web-converter/docker-compose.yml up -d --build
+docker image prune -f
 ```
 
 Then open http://127.0.0.1:5000. `docker-compose.yml` builds the image (from the repository
@@ -105,8 +108,11 @@ starts it again whenever Docker starts. Stop it with `docker compose down`.
 
 The image holds a copy of the code: after changing it, run the same command again to
 rebuild and replace the container. While developing, use dev mode instead. Both modes
-build from the same `Dockerfile` and are separate Compose projects, so stopping one leaves
-the other running.
+use the same image, `web-converter:latest`, and are separate Compose projects, so stopping
+one leaves the other running.
+
+Each rebuild leaves the previous image without a name (about 2 GB each), so run
+`docker image prune -f` after every `--build`: it removes only unnamed images.
 
 ## Dev mode (changes show without rebuilding)
 
@@ -114,6 +120,7 @@ From this folder:
 
 ```powershell
 docker compose -f docker-compose.dev.yml up --build
+docker image prune -f   # after the build, in another terminal
 ```
 
 From the repository root: `docker compose -f apps/web-converter/docker-compose.dev.yml up --build`.

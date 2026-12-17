@@ -6,6 +6,7 @@
 #
 # From this folder:
 #   docker compose -f docker-compose.dev.yml up --build
+# and after a build: docker image prune -f (removes the unnamed image the build replaced).
 # Then open http://127.0.0.1:5050 (the regular container can keep running on 5000).
 name: web-converter-dev
 services:
@@ -13,6 +14,7 @@ services:
     build:
       context: ../..
       dockerfile: apps/web-converter/Dockerfile
+    image: web-converter:latest  # same image as the stable site, not one of its own
     environment:
       DEBUG: "1"
       TRANSCRIBER_URL: http://transcriber:5100
@@ -31,7 +33,7 @@ services:
     build:
       context: ../..
       dockerfile: apps/web-converter/transcriber/Dockerfile
-    image: web-converter-transcriber
+    image: web-converter-transcriber:latest
     environment:
       DEBUG: "1"
     volumes:
